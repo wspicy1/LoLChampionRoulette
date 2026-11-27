@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.34330.188
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LoLChampionRoulette", "src\LoLChampionRoulette\LoLChampionRoulette.vcxproj", "{B00F1B28-4E67-4272-B25C-B4E229BE91AB}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{47C7853C-4A00-41BB-91BE-902C0D0C548D}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CoreTests", "tests\CoreTests\CoreTests.vcxproj", "{0CFD20F3-A201-4CED-876B-CB1BC12B6E8A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B00F1B28-4E67-4272-B25C-B4E229BE91AB}.Debug|x64.ActiveCfg = Debug|x64
+		{B00F1B28-4E67-4272-B25C-B4E229BE91AB}.Debug|x64.Build.0 = Debug|x64
+		{B00F1B28-4E67-4272-B25C-B4E229BE91AB}.Release|x64.ActiveCfg = Release|x64
+		{B00F1B28-4E67-4272-B25C-B4E229BE91AB}.Release|x64.Build.0 = Release|x64
+		{0CFD20F3-A201-4CED-876B-CB1BC12B6E8A}.Debug|x64.ActiveCfg = Debug|x64
+		{0CFD20F3-A201-4CED-876B-CB1BC12B6E8A}.Debug|x64.Build.0 = Debug|x64
+		{0CFD20F3-A201-4CED-876B-CB1BC12B6E8A}.Release|x64.ActiveCfg = Release|x64
+		{0CFD20F3-A201-4CED-876B-CB1BC12B6E8A}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{0CFD20F3-A201-4CED-876B-CB1BC12B6E8A} = {47C7853C-4A00-41BB-91BE-902C0D0C548D}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E737F82F-3791-4E00-B52E-842019737CF9}
+	EndGlobalSection
+EndGlobal

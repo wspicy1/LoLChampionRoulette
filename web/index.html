@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https://img.lolroulette data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>LoL Champion Roulette</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="booting">
+  <!-- Icon sprite -------------------------------------------------------- -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f0e6d2"/><stop offset=".45" stop-color="#c8aa6e"/><stop offset="1" stop-color="#785a28"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-RANDOM" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 7h3.5c2.2 0 3.6 1 4.8 3l1.4 2.4c1.2 2 2.6 3 4.8 3H21M17.5 12.4 21 15.4l-3.5 3M3 17h3.5c1.2 0 2.1-.3 2.9-.9M15 7.9c.7-.6 1.6-.9 2.5-.9H21m-3.5-3L21 7l-3.5 3"/></symbol>
+    <symbol id="i-TOP" viewBox="0 0 24 24"><path fill="currentColor" opacity=".35" d="M4 4h16v16H4z"/><path fill="currentColor" d="M4 4h12l-3 3H7v6l-3 3z"/><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4.7 4.7h14.6v14.6H4.7z"/></symbol>
+    <symbol id="i-JUNGLE" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5c.9 3.2 3.9 4.8 3.9 8.6 0 2.2-1.2 3.8-2.6 4.7.6-1.9.1-3.8-1.3-5.1-.3 2.3-1.7 3.4-2.6 4.8-.6.9-.8 2-.5 3-2-1.1-3.4-3-3.4-5.6 0-4.6 5.3-6.2 6.5-10.4z"/><path fill="currentColor" opacity=".55" d="M9 19.5c1.9 1.4 4.2 1.4 6 0l.6 2c-2.3 1.2-4.9 1.2-7.2 0z"/></symbol>
+    <symbol id="i-MID" viewBox="0 0 24 24"><path fill="currentColor" opacity=".35" d="M4 4h16v16H4z"/><path fill="currentColor" d="M16.5 4H20v3.5L7.5 20H4v-3.5z"/><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4.7 4.7h14.6v14.6H4.7z"/></symbol>
+    <symbol id="i-ADC" viewBox="0 0 24 24"><path fill="currentColor" opacity=".35" d="M4 4h16v16H4z"/><path fill="currentColor" d="M20 20H8l3-3h6v-6l3-3z"/><path fill="none" stroke="currentColor" stroke-width="1.4" d="M4.7 4.7h14.6v14.6H4.7z"/></symbol>
+    <symbol id="i-SUPPORT" viewBox="0 0 24 24"><path fill="currentColor" d="M12 6.2 14.6 3h-5.2zM9.6 7.4h4.8l1 2.3-1.6 9.8L12 21l-1.8-1.5-1.6-9.8z"/><path fill="currentColor" opacity=".6" d="M2.5 8.2h5.4l.8 2.4-2.6 2.7H4.3l1.4-2.3zm19 0h-5.4l-.8 2.4 2.6 2.7h1.8l-1.4-2.3z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M10.3 3h3.4l.5 2.4 1.7 1 2.3-.8 1.7 3-1.8 1.6v2l1.8 1.6-1.7 3-2.3-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.3.8-1.7-3 1.8-1.6v-2L3.9 8.6l1.7-3 2.3.8 1.7-1z"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+    <symbol id="i-reroll" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M19.5 12a7.5 7.5 0 0 1-13.2 4.9M4.5 12A7.5 7.5 0 0 1 17.7 7.1M18 3v4.3h-4.3M6 21v-4.3h4.3"/></symbol>
+    <symbol id="i-token" viewBox="0 0 24 24"><path fill="url(#g-gold)" d="M12 1.8 20.8 7v10L12 22.2 3.2 17V7z"/><path fill="#0b0c10" d="M12 4.6 18.4 8.3v7.4L12 19.4l-6.4-3.7V8.3z"/><path fill="#0ac8b9" d="M12 7.2c1.2 1.9 3 2.6 3 4.9 0 1.7-1.3 3.2-3 3.2s-3-1.5-3-3.2c0-2.3 1.8-3 3-4.9z"/><path fill="#c9fffa" opacity=".8" d="M12 10.2c.5.9 1.2 1.2 1.2 2.1 0 .7-.5 1.3-1.2 1.3s-1.2-.6-1.2-1.3c0-.9.7-1.2 1.2-2.1z"/></symbol>
+    <symbol id="i-skull" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5c-4.7 0-8 3.3-8 7.6 0 2.6 1.2 4.3 2.8 5.4v3.2c0 .8.6 1.3 1.3 1.3h.9v-2h1.6v2h2.8v-2H15v2h.9c.8 0 1.3-.6 1.3-1.3v-3.2c1.6-1.1 2.8-2.8 2.8-5.4 0-4.3-3.3-7.6-8-7.6zM8.6 13.2a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zm6.8 0a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M6.5 10.5h11v9h-11zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6M4 4v4.6h4.6M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.3" cy="8.3" r="1.5" fill="currentColor"/><circle cx="15.7" cy="8.3" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8.3" cy="15.7" r="1.5" fill="currentColor"/><circle cx="15.7" cy="15.7" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-crest" viewBox="0 0 64 64"><path d="M32 3 55 13v18c0 14-9.6 24.6-23 30C18.6 55.6 9 45 9 31V13z"/></symbol>
+  </svg>
+
+  <!-- Boot / loading screen ------------------------------------------------ -->
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <div class="boot-emblem">
+      <div class="boot-ring r1"></div><div class="boot-ring r2"></div><div class="boot-ring r3"></div>
+      <img src="img/logo.png" alt="">
+    </div>
+    <div class="boot-title" data-i18n="boot.title">Champion Roulette</div>
+    <div class="boot-msg" id="boot-msg">Summoning champion data…</div>
+    <div class="boot-bar"><span></span></div>
+    <div class="boot-actions" id="boot-actions" hidden>
+      <button class="btn btn-gold" id="boot-retry" type="button" data-i18n="boot.retry">Try again</button>
+      <button class="btn btn-ghost" id="boot-continue" type="button" data-i18n="boot.continue">Continue without data</button>
+    </div>
+  </div>
+
+  <!-- Top bar ---------------------------------------------------------------- -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="img/logo.png" alt="" class="brand-logo">
+      <div class="brand-text">
+        <span class="brand-over" data-i18n="brand.over">League of Legends</span>
+        <span class="brand-name" data-i18n="brand.name">Champion Roulette</span>
+      </div>
+    </div>
+    <div class="data-pill" id="data-pill" title=""></div>
+    <div class="top-actions">
+      <button class="rank-widget" id="rank-widget" type="button" aria-haspopup="dialog" data-i18n-aria="top.rankAria">
+        <svg class="rank-crest" viewBox="0 0 64 64"><use href="#i-crest"/></svg>
+        <span class="rank-text"><span class="rank-tier" id="rank-tier">Iron IV</span><span class="rank-lp" id="rank-lp">0 LP</span></span>
+      </button>
+      <button class="icon-btn only-narrow" id="btn-side" type="button" data-i18n-aria="top.side" data-i18n-title="top.side"><svg><use href="#i-history"/></svg></button>
+      <button class="icon-btn" id="btn-fullscreen" type="button" data-i18n-aria="top.fullscreen" data-i18n-title="top.fullscreen"><svg><use href="#i-expand"/></svg></button>
+      <button class="icon-btn" id="btn-settings" type="button" data-i18n-aria="top.settings" data-i18n-title="top.settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+
+    <div class="rank-pop" id="rank-pop" role="dialog" aria-label="Rank and LP" hidden>
+      <div class="pop-title" data-i18n="rank.title">Current rank</div>
+      <label class="field"><span data-i18n="rank.rank">Rank</span><select id="rank-tier-select"></select></label>
+      <label class="field"><span data-i18n="rank.div">Division</span><select id="rank-div-select"><option>IV</option><option>III</option><option>II</option><option>I</option></select></label>
+      <label class="field"><span data-i18n="rank.lp">League Points</span><input id="rank-lp-input" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+      <div class="pop-error" id="rank-error"></div>
+      <div class="pop-actions"><button class="btn btn-ghost btn-sm" id="rank-cancel" type="button" data-i18n="rank.cancel">Cancel</button><button class="btn btn-gold btn-sm" id="rank-save" type="button" data-i18n="rank.save">Save</button></div>
+    </div>
+  </header>
+
+  <!-- Main layout ----------------------------------------------------------- -->
+  <main class="layout">
+    <section class="panel stage-panel" aria-label="Champion">
+      <div class="stage-head" id="stage-head"></div>
+      <div class="stage" id="stage"></div>
+      <div class="spin-row">
+        <button class="spin-btn" id="spin-btn" type="button">
+          <span class="spin-glow"></span>
+          <span class="spin-label" data-i18n="spin.label">Random Champion</span>
+          <span class="spin-sub" id="spin-sub">Space</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="match-col" aria-label="Match">
+      <div class="panel items-panel" id="items-panel"></div>
+      <div class="panel result-panel" id="result-panel"></div>
+    </section>
+
+    <aside class="panel side-panel" id="side-panel" aria-label="History and blacklist">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="history" id="tab-history" type="button"><span data-i18n="tabs.history">History</span></button>
+        <button class="tab" role="tab" data-tab="blacklist" id="tab-blacklist" type="button"><span data-i18n="tabs.blacklist">Blacklist</span> <span class="badge" id="bl-count">0</span></button>
+        <button class="tab" role="tab" data-tab="odds" id="tab-odds" type="button"><span data-i18n="tabs.odds">Odds</span></button>
+        <button class="icon-btn only-narrow side-close" id="side-close" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="side-body" id="side-body"></div>
+    </aside>
+  </main>
+
+  <!-- Settings drawer ------------------------------------------------------- -->
+  <div class="drawer-backdrop" id="settings-backdrop" hidden></div>
+  <aside class="drawer" id="settings" role="dialog" aria-modal="true" data-i18n-aria="set.title" hidden>
+    <div class="drawer-head"><h2 data-i18n="set.title">Settings</h2><button class="icon-btn" id="settings-close" type="button" data-i18n-aria="set.close"><svg><use href="#i-close"/></svg></button></div>
+    <div class="drawer-body">
+      <section class="set-group">
+        <h3 data-i18n="set.language">Language</h3>
+        <label class="set-row"><span><b data-i18n="set.languageLabel">Language</b><small data-i18n="set.languageHelp"></small></span>
+          <select id="set-lang"><option value="en">English</option><option value="tr">Türkçe</option><option value="de">Deutsch</option></select></label>
+      </section>
+      <section class="set-group">
+        <h3 data-i18n="set.gameplay">Gameplay</h3>
+        <label class="set-row"><span><b data-i18n="set.mode"></b><small data-i18n="set.modeHelp"></small></span>
+          <select id="set-mode"><option value="SR" data-i18n="set.modeSR">Summoner's Rift</option><option value="ARAM" data-i18n="set.modeARAM">ARAM</option></select></label>
+        <label class="set-row"><span><b data-i18n="set.items"></b><small data-i18n="set.itemsHelp"></small></span><input type="checkbox" class="switch" id="set-items"></label>
+        <label class="set-row"><span><b data-i18n="set.blacklist"></b><small data-i18n="set.blacklistHelp"></small></span><input type="checkbox" class="switch" id="set-blacklist"></label>
+      </section>
+      <section class="set-group">
+        <h3 data-i18n="set.lanes"></h3>
+        <label class="set-row"><span><b data-i18n="set.main"></b><small data-i18n="set.mainHelp"></small></span><select id="set-main" class="lane-select"></select></label>
+        <label class="set-row"><span><b data-i18n="set.autofill"></b><small data-i18n="set.autofillHelp"></small></span><input type="checkbox" class="switch" id="set-autofill"></label>
+        <label class="set-row"><span><b data-i18n="set.autofillLane"></b><small data-i18n="set.autofillLaneHelp"></small></span><select id="set-autofill-lane" class="lane-select"></select></label>
+      </section>
+      <section class="set-group">
+        <h3 data-i18n="set.random"></h3>
+        <label class="set-row"><span><b data-i18n="set.rng"></b><small data-i18n="set.rngHelp"></small></span><input type="checkbox" class="switch" id="set-rng"></label>
+        <label class="set-row"><span><b data-i18n="set.rngStrength"></b><small data-i18n="set.rngStrengthHelp"></small></span>
+          <select id="set-rng-strength"><option value="LIGHT" data-i18n="strength.LIGHT"></option><option value="NORMAL" data-i18n="strength.NORMAL"></option><option value="STRONG" data-i18n="strength.STRONG"></option></select></label>
+      </section>
+      <section class="set-group">
+        <h3 data-i18n="set.experience"></h3>
+        <label class="set-row"><span><b data-i18n="set.anim"></b><small data-i18n="set.animHelp"></small></span><input type="checkbox" class="switch" id="set-anim"></label>
+        <label class="set-row"><span><b data-i18n="set.sound"></b></span><input type="checkbox" class="switch" id="set-sound"></label>
+        <label class="set-row"><span><b data-i18n="set.volume"></b></span><input type="range" id="set-volume" min="0" max="100" step="5"></label>
+      </section>
+      <section class="set-group">
+        <h3 data-i18n="set.data"></h3>
+        <div class="set-row static"><span><b data-i18n="set.dataLabel"></b><small id="set-data-info">—</small></span><button class="btn btn-ghost btn-sm" id="set-refresh" type="button" data-i18n="set.refresh"></button></div>
+        <div class="set-row static"><span><b data-i18n="set.folder"></b><small data-i18n="set.folderHelp"></small></span><button class="btn btn-ghost btn-sm" id="set-folder" type="button" data-i18n="set.open"></button></div>
+      </section>
+      <section class="set-group danger">
+        <h3 data-i18n="set.reset"></h3>
+        <div class="reset-grid">
+          <button class="btn btn-danger-ghost" data-reset="history" type="button" data-i18n="set.resetHistory"></button>
+          <button class="btn btn-danger-ghost" data-reset="blacklist" type="button" data-i18n="set.resetBlacklist"></button>
+          <button class="btn btn-danger-ghost" data-reset="streak" type="button" data-i18n="set.resetStreak"></button>
+          <button class="btn btn-danger" data-reset="all" type="button" data-i18n="set.resetAll"></button>
+        </div>
+      </section>
+      <p class="legal" data-i18n="set.legal">Champion and item data &amp; artwork from Riot Games' Data Dragon. LoL Champion Roulette isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+    </div>
+  </aside>
+
+  <!-- Modal + overlays ------------------------------------------------------- -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-body">
+      <div class="modal-media" id="modal-media"></div>
+      <h2 id="modal-title"></h2>
+      <div id="modal-body" class="modal-body"></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="modal-cancel" type="button">Cancel</button><button class="btn btn-gold" id="modal-ok" type="button">Confirm</button></div>
+    </div>
+  </div>
+  <div class="outcome" id="outcome" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

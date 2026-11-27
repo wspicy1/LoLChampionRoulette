@@ -61,6 +61,7 @@
       </div>
     </div>
     <div class="data-pill" id="data-pill" title=""></div>
+    <div class="live-pill" id="live-pill" hidden></div>
     <div class="top-actions">
       <button class="rank-widget" id="rank-widget" type="button" aria-haspopup="dialog" data-i18n-aria="top.rankAria">
         <svg class="rank-crest" viewBox="0 0 64 64"><use href="#i-crest"/></svg>
@@ -127,6 +128,13 @@
           <select id="set-mode"><option value="SR" data-i18n="set.modeSR">Summoner's Rift</option><option value="ARAM" data-i18n="set.modeARAM">ARAM</option></select></label>
         <label class="set-row"><span><b data-i18n="set.items"></b><small data-i18n="set.itemsHelp"></small></span><input type="checkbox" class="switch" id="set-items"></label>
         <label class="set-row"><span><b data-i18n="set.blacklist"></b><small data-i18n="set.blacklistHelp"></small></span><input type="checkbox" class="switch" id="set-blacklist"></label>
+      </section>
+      <section class="set-group">
+        <h3 data-i18n="set.live"></h3>
+        <label class="set-row"><span><b data-i18n="set.liveResults"></b><small data-i18n="set.liveResultsHelp"></small></span><input type="checkbox" class="switch" id="set-live"></label>
+        <label class="set-row"><span><b data-i18n="set.rankSync"></b><small data-i18n="set.rankSyncHelp"></small></span><input type="checkbox" class="switch" id="set-ranksync"></label>
+        <label class="set-row"><span><b data-i18n="set.rankQueue"></b><small id="set-live-status"></small></span>
+          <select id="set-rankqueue"><option value="SOLO" data-i18n="set.queueSolo"></option><option value="FLEX" data-i18n="set.queueFlex"></option></select></label>
       </section>
       <section class="set-group">
         <h3 data-i18n="set.lanes"></h3>

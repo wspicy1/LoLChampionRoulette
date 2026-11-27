@@ -100,7 +100,8 @@ Json CommandRouter::Dispatch(const std::string& cmd, const Json& args) {
         return {{"match", MatchToJson(m)}, {"state", StatePayload()}};
     }
     if (cmd == "rerollChampion") {
-        engine_.RerollChampion(ArgString(args, "which", false, 16).empty() ? "main" : ArgString(args, "which", false, 16));
+        const std::string which = ArgString(args, "which", false, 16);
+        engine_.RerollChampion(which.empty() ? "main" : which, ArgString(args, "lane", false, 16));
         Persist();
         return {{"state", StatePayload()}};
     }
@@ -157,6 +158,48 @@ Json CommandRouter::Dispatch(const std::string& cmd, const Json& args) {
     throw GameError("UNKNOWN_COMMAND", "Unknown command '" + cmd + "'.");
 }
 
+Json CommandRouter::HandleLiveEvent(const std::string& kind, const Json& payload) {
+    Json events = Json::array();
+    auto pushState = [&] { events.push_back({{"name", "state"}, {"data", {{"state", StatePayload()}}}}); };
+    if (kind == "status") {
+        const bool connected = JBool(payload, "connected");
+        const std::string phase = JStr(payload, "phase");
+        if (connected != live_.connected || phase != live_.phase) {
+            live_.connected = connected;
+            live_.phase = phase;
+            pushState();
+        }
+        return events;
+    }
+    if (kind == "eog" || kind == "history") {
+        if (!engine_.DataReady()) return events;
+        const auto game = kind == "eog" ? ParseEndOfGame(payload) : ParseLatestMatch(payload);
+        if (!game) return events;
+        const LiveOutcome o = engine_.ApplyFinishedGame(*game);
+        if (o.status == "duplicate" || o.status == "disabled") return events;
+        Persist(); // the processed game id is remembered even when nothing was registered
+        if (o.status == "registered" || o.status == "champion_mismatch" || o.status == "remake") {
+            Json data = {{"status", o.status}, {"championName", o.championName}, {"win", game->win}};
+            if (o.status == "registered")
+                data["outcome"] = {{"result", o.result.result}, {"championId", o.result.championId}, {"championName", o.result.championName},
+                                   {"tokenEarned", o.result.tokenEarned}, {"blacklisted", o.result.blacklisted}};
+            events.push_back({{"name", "liveResult"}, {"data", data}});
+            pushState();
+        }
+        return events;
+    }
+    if (kind == "ranked") {
+        const auto rank = ParseRankedStats(payload, engine_.State().settings.rankQueue);
+        if (rank && engine_.ApplyRankSnapshot(*rank)) {
+            Persist();
+            events.push_back({{"name", "rankSynced"}, {"data", {{"tier", rank->tier}, {"division", rank->division}, {"lp", rank->lp}}}});
+            pushState();
+        }
+        return events;
+    }
+    return events;
+}
+
 Json CommandRouter::PickToJson(const Pick& p) const {
     const Champion* c = champions_ ? champions_->Find(p.championId) : nullptr;
     Json j = {{"championId", p.championId}, {"name", c ? c->name : p.name}, {"lane", LaneToCode(p.lane)}, {"laneName", LaneToDisplay(p.lane)}};
@@ -203,7 +246,11 @@ Json CommandRouter::StatePayload() const {
                      {"smartRng", st.smartRng},
                      {"rngStrength", st.rngStrength},
                      {"language", st.language},
-                     {"blacklistEnabled", st.blacklistEnabled}};
+                     {"blacklistEnabled", st.blacklistEnabled},
+                     {"liveTracking", st.liveTracking},
+                     {"liveRankSync", st.liveRankSync},
+                     {"rankQueue", st.rankQueue}};
+    j["live"] = {{"connected", live_.connected}, {"phase", live_.phase}};
     j["rank"] = {{"tier", s.rank.tier}, {"division", s.rank.division}, {"lp", s.rank.lp}, {"apex", IsApexTier(s.rank.tier)}};
     const Progress& p = s.progress;
     j["progress"] = {{"winStreak", p.winStreak},     {"bestStreak", p.bestStreak},   {"tokens", p.tokens},

@@ -25,6 +25,11 @@ struct DataStatus {
     std::vector<std::string> warnings;
 };
 
+struct LiveStatus {
+    bool connected = false;  // League client found and answering
+    std::string phase;       // gameflow phase, e.g. "ChampSelect", "InProgress"
+};
+
 class CommandRouter {
 public:
     using SaveFn = std::function<bool(std::string& error)>;
@@ -46,6 +51,11 @@ public:
     Json HandleRaw(const std::string& message);
     Json Handle(const Json& request);
 
+    // Feeds data read from the League client into the core. kind: "status" | "eog" | "history" | "ranked".
+    // Returns the events to push to the page as [{"name":..,"data":..}].
+    Json HandleLiveEvent(const std::string& kind, const Json& payload);
+    LiveStatus& Live() { return live_; }
+
     Json StatePayload() const;  // full UI state
     Json CatalogPayload() const; // champion list for the UI
 
@@ -64,6 +74,7 @@ private:
     std::string lastSaveError_;
     std::vector<std::string> notices_;
     SettingsHook settingsHook_;
+    LiveStatus live_;
 };
 
 } // namespace lol

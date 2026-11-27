@@ -66,6 +66,13 @@ int main(int argc, char** argv) {
         fullscreen = a.contains("fullscreen") && a["fullscreen"].is_boolean() ? a["fullscreen"].get<bool>() : !fullscreen;
         return Json{{"fullscreen", fullscreen}};
     });
+    // simulates data arriving from the League client: {"kind": "eog"|"history"|"ranked"|"status", "payload": {...}}
+    std::vector<Json> pendingEvents;
+    router.RegisterHostCommand("simLive", [&](const Json& a) {
+        const Json ev = router.HandleLiveEvent(JStr(a, "kind"), a.contains("payload") ? a["payload"] : Json::object());
+        for (const auto& e : ev) pendingEvents.push_back(e);
+        return Json::object();
+    });
     router.RegisterHostCommand("openDataFolder", [](const Json&) { return Json::object(); });
     router.RegisterHostCommand("getAppInfo", [&](const Json&) { return Json{{"appVersion", "1.0.0"}, {"fullscreen", fullscreen}}; });
 
@@ -75,6 +82,8 @@ int main(int argc, char** argv) {
     while (std::getline(std::cin, line)) {
         if (line.empty()) continue;
         emit(router.HandleRaw(line));
+        for (const auto& e : pendingEvents) emit(Json{{"type", "event"}, {"name", e["name"]}, {"data", e["data"]}});
+        pendingEvents.clear();
         if (reloadRequested) {
             reloadRequested = false;
             load();

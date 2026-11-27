@@ -7,6 +7,7 @@
 #include "../Core/SaveStore.h"
 #include "Com.h"
 #include "ImageCache.h"
+#include "LiveService.h"
 
 #include <filesystem>
 #include <memory>
@@ -70,6 +71,7 @@ private:
     ComPtr<ICoreWebView2Controller> controller_;
     ComPtr<ICoreWebView2> webview_;
     std::unique_ptr<ImageCache> images_;
+    std::unique_ptr<LiveService> live_;
     bool pageReady_ = false;
 
     // fullscreen

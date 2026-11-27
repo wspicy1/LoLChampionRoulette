@@ -17,6 +17,7 @@ namespace lol::win {
 namespace {
 constexpr UINT WM_APP_DATA_LOADED = WM_APP + 1;
 constexpr UINT WM_APP_IMAGE_DONE = WM_APP + 2;
+constexpr UINT WM_APP_LIVE = WM_APP + 3;
 constexpr COLORREF kBackground = RGB(9, 10, 13);
 constexpr int kDefaultWidth = 1440, kDefaultHeight = 900, kMinWidth = 1024, kMinHeight = 680;
 
@@ -88,6 +89,8 @@ bool AppWindow::Create(HINSTANCE instance, int showCommand) {
     UpdateWindow(hwnd_);
 
     images_ = std::make_unique<ImageCache>(imageCacheDir_, http_, hwnd_, WM_APP_IMAGE_DONE);
+    live_ = std::make_unique<LiveService>(hwnd_, WM_APP_LIVE);
+    live_->SetEnabled(state_.settings.liveTracking || state_.settings.liveRankSync);
     StartDataLoad();
     InitWebView();
     return true;
@@ -117,6 +120,7 @@ void AppWindow::InitCore() {
     router_->SetStartupNotices(notices);
     router_->SetSettingsHook([this](const Settings& before, const Settings& after) {
         if (before.language != after.language) StartDataLoad(); // champion & item names in the new language
+        if (live_) live_->SetEnabled(after.liveTracking || after.liveRankSync);
     });
     http_ = std::make_shared<WinHttpClient>();
     RegisterHostCommands();
@@ -478,6 +482,16 @@ LRESULT AppWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_DATA_LOADED:
         ApplyData(reinterpret_cast<GameDataBundle*>(lp));
         return 0;
+    case WM_APP_LIVE: {
+        std::unique_ptr<LiveService::Message> m(reinterpret_cast<LiveService::Message*>(lp));
+        Json payload = Json::parse(m->body, nullptr, false);
+        if (!payload.is_discarded()) {
+            const Json events = router_->HandleLiveEvent(m->kind, payload);
+            for (const auto& e : events) PushEvent(e["name"].get<std::string>(), e["data"]);
+            if (m->kind == "eog" && !events.empty()) Log("live: processed end-of-game result");
+        }
+        return 0;
+    }
     case WM_APP_IMAGE_DONE:
         if (images_) images_->OnMessage(env_.Get(), lp);
         return 0;
@@ -486,6 +500,7 @@ LRESULT AppWindow::HandleMessage(UINT msg, WPARAM wp, LPARAM lp) {
         DestroyWindow(hwnd_);
         return 0;
     case WM_DESTROY:
+        live_.reset();
         images_.reset();
         if (controller_) controller_->Close();
         controller_.Reset();

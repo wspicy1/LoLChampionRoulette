@@ -608,3 +608,25 @@ body:not(.booting) .boot { opacity: 0; visibility: hidden; pointer-events: none;
 .bl-off { margin-bottom: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(138, 143, 152, .45); background: rgba(138, 143, 152, .1); font-size: 13px; color: var(--muted); line-height: 1.35; }
 .bl-off b { display: block; font: 700 14px/1.2 var(--display); letter-spacing: .05em; color: var(--gold-hi); margin-bottom: 3px; }
 .bl-grid.inactive .bl-card { filter: saturate(.4); opacity: .75; }
+
+/* lane reroll strip under a rolled champion */
+.lane-reroll { display: flex; align-items: center; gap: 4px; margin-top: 10px; padding: 4px 4px 4px 10px; width: fit-content; max-width: 100%; border-radius: 10px;
+  background: rgba(0, 0, 0, .55); border: 1px solid var(--line-strong); backdrop-filter: blur(6px); }
+.lane-reroll > span { margin-right: 4px; font: 600 11px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.lr-btn { width: 32px; height: 30px; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--gold); transition: background .2s, border-color .2s, color .2s; }
+.lr-btn svg { width: 18px; height: 18px; }
+.lr-btn:hover:not(:disabled) { background: rgba(200, 170, 110, .16); border-color: var(--line-strong); color: var(--gold-hi); }
+.lr-btn.current { background: rgba(200, 170, 110, .22); border-color: var(--gold); color: var(--gold-hi); }
+.lr-btn:disabled { opacity: .3; }
+.lr-btn.current:disabled { opacity: .55; }
+.stage.dual .lane-reroll > span { display: none; }
+
+/* live tracking pill */
+.live-pill { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 99px; white-space: nowrap;
+  font: 600 12.5px/1 var(--label); letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); color: var(--muted); }
+.live-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pending); }
+.live-pill.on { color: #9ff3ea; border-color: rgba(10, 200, 185, .4); }
+.live-pill.on::before { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+.live-pill.ingame { color: #ffb3b6; border-color: rgba(224, 72, 78, .5); }
+.live-pill.ingame::before { background: var(--loss); box-shadow: 0 0 8px var(--loss); animation: pulse 1.2s ease-in-out infinite; }
+@media (max-width: 1180px) { .live-pill { display: none; } }

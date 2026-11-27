@@ -115,9 +115,11 @@ if errorlevel 1 exit 1</Command>
     <ClCompile Include="Core\GameData.cpp" />
     <ClCompile Include="Core\GameEngine.cpp" />
     <ClCompile Include="Core\Lanes.cpp" />
+    <ClCompile Include="Core\LiveTracking.cpp" />
     <ClCompile Include="Core\SaveStore.cpp" />
     <ClCompile Include="Platform\AppWindow.cpp" />
     <ClCompile Include="Platform\ImageCache.cpp" />
+    <ClCompile Include="Platform\LiveService.cpp" />
     <ClCompile Include="Platform\WinHttpClient.cpp" />
     <ClCompile Include="Platform\WinUtil.cpp" />
     <ClCompile Include="Platform\main.cpp" />
@@ -131,10 +133,12 @@ if errorlevel 1 exit 1</Command>
     <ClInclude Include="Core\GameEngine.h" />
     <ClInclude Include="Core\Json.h" />
     <ClInclude Include="Core\Lanes.h" />
+    <ClInclude Include="Core\LiveTracking.h" />
     <ClInclude Include="Core\SaveStore.h" />
     <ClInclude Include="Platform\AppWindow.h" />
     <ClInclude Include="Platform\Com.h" />
     <ClInclude Include="Platform\ImageCache.h" />
+    <ClInclude Include="Platform\LiveService.h" />
     <ClInclude Include="Platform\WebView2Include.h" />
     <ClInclude Include="Platform\WebView2MinGW.h" />
     <ClInclude Include="Platform\WinHttpClient.h" />

@@ -92,6 +92,9 @@ Json ToJson(const AppState& s) {
         {"rngStrength", s.settings.rngStrength},
         {"language", s.settings.language},
         {"blacklistEnabled", s.settings.blacklistEnabled},
+        {"liveTracking", s.settings.liveTracking},
+        {"liveRankSync", s.settings.liveRankSync},
+        {"rankQueue", s.settings.rankQueue},
     };
     j["rank"] = {{"tier", s.rank.tier}, {"division", s.rank.division}, {"lp", s.rank.lp}};
     j["progress"] = {
@@ -115,6 +118,7 @@ Json ToJson(const AppState& s) {
     }
     j["history"] = hist;
     j["window"] = s.window.is_object() ? s.window : Json::object();
+    j["trackedGameIds"] = s.trackedGameIds;
     return j;
 }
 
@@ -147,6 +151,9 @@ AppState AppStateFromJson(const Json& j, std::vector<std::string>* warnings) {
         const std::string lang = JStr(st, "language", "en");
         s.settings.language = IsSupportedLanguage(lang) ? lang : "en";
         s.settings.blacklistEnabled = JBool(st, "blacklistEnabled", true);
+        s.settings.liveTracking = JBool(st, "liveTracking", true);
+        s.settings.liveRankSync = JBool(st, "liveRankSync", true);
+        s.settings.rankQueue = JStr(st, "rankQueue", "SOLO") == "FLEX" ? "FLEX" : "SOLO";
     }
 
     if (j.contains("rank") && j["rank"].is_object()) {
@@ -226,6 +233,9 @@ AppState AppStateFromJson(const Json& j, std::vector<std::string>* warnings) {
     }
 
     if (j.contains("window") && j["window"].is_object()) s.window = j["window"];
+    if (j.contains("trackedGameIds") && j["trackedGameIds"].is_array())
+        for (const auto& v : j["trackedGameIds"])
+            if (v.is_number_integer() && s.trackedGameIds.size() < 100) s.trackedGameIds.push_back(v.get<int64_t>());
     return s;
 }
 

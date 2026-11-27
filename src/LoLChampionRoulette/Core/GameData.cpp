@@ -95,6 +95,12 @@ void ChampionDatabase::ApplyLaneOverrides(const Json& overrides) {
     }
 }
 
+const Champion* ChampionDatabase::FindByKey(const std::string& key) const {
+    for (const auto& c : champions_)
+        if (c.key == key) return &c;
+    return nullptr;
+}
+
 const Champion* ChampionDatabase::Find(const std::string& id) const {
     auto it = index_.find(id);
     return it == index_.end() ? nullptr : &champions_[it->second];

@@ -5,6 +5,7 @@
 #include "Json.h"
 #include "Lanes.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -30,6 +31,9 @@ struct Settings {
     std::string rngStrength = "NORMAL"; // LIGHT | NORMAL | STRONG
     std::string language = "en";        // en | tr | de (UI language and Data Dragon locale)
     bool blacklistEnabled = true;       // off: losses don't blacklist and the blacklist is ignored when rolling
+    bool liveTracking = true;           // register wins/losses automatically from the League client
+    bool liveRankSync = true;           // copy tier/division/LP from the League client
+    std::string rankQueue = "SOLO";     // SOLO | FLEX - which ranked queue the widget follows
 };
 
 // Data Dragon locale for a UI language code.
@@ -88,6 +92,7 @@ struct AppState {
     std::vector<BlacklistEntry> blacklist;
     std::vector<Match> history; // oldest first
     Json window = Json::object(); // saved window placement (host-owned, opaque to the core)
+    std::vector<int64_t> trackedGameIds; // League games already processed by live tracking (newest last, capped)
 
     Match* PendingMatch();
     const Match* PendingMatch() const;

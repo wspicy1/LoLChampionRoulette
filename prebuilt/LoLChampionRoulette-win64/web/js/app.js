@@ -197,6 +197,27 @@ function renderTopbar() {
   else if (data.offline || data.source === 'cache') { pill.classList.add('offline'); pill.textContent = t('data.offline', { v: data.version }); }
   else { pill.classList.add('online'); pill.textContent = t('data.online', { v: data.version, n: data.championCount }); }
   pill.title = (data.warnings || []).join('\n') || t('data.source');
+  renderLivePill();
+}
+
+const LIVE_PHASE = {
+  Lobby: 'live.lobby', Matchmaking: 'live.queue', ReadyCheck: 'live.queue', ChampSelect: 'live.champSelect',
+  GameStart: 'live.inGame', InProgress: 'live.inGame', Reconnect: 'live.inGame',
+  WaitingForStats: 'live.ended', PreEndOfGame: 'live.ended', EndOfGame: 'live.ended',
+};
+function livePhaseText() {
+  const live = S.state.live || {};
+  if (!live.connected) return t('live.offline');
+  return t(LIVE_PHASE[live.phase] || 'live.connected');
+}
+function renderLivePill() {
+  const s = S.state.settings;
+  const live = S.state.live || {};
+  const pill = $('#live-pill');
+  pill.hidden = !(s.liveTracking || s.liveRankSync);
+  pill.className = `live-pill ${!live.connected ? 'off' : ['GameStart', 'InProgress', 'Reconnect'].includes(live.phase) ? 'ingame' : 'on'}`;
+  pill.textContent = livePhaseText();
+  pill.title = t('live.title');
 }
 
 function renderStageHead() {
@@ -246,7 +267,13 @@ function cardHtml(pick, role, m) {
       ? `<button class="played-toggle ${S.ui.played === role ? 'on' : ''}" data-played="${role}" type="button"><span class="dot"></span>${esc(t('card.iPlayed', { name: pick.name }))}</button>` : '';
     const reroll = `<button class="btn btn-ghost btn-sm reroll-champ" data-which="${role}" type="button" ${left ? '' : 'disabled'}
         title="${esc(t('card.rerollTitle', { n: left, max: m.maxRerolls ?? 3 }))}"><svg><use href="#i-reroll"/></svg>${esc(left ? t('card.reroll', { n: left }) : t('card.rerollNone'))}</button>`;
-    actions = `<div class="card-actions">${played}${reroll}</div>`;
+    const otherLane = m.autofill ? (role === 'autofill' ? m.main.lane : m.off.lane) : null;
+    const lanePick = `<div class="lane-reroll" role="group" aria-label="${esc(t('card.laneReroll'))}"><span>${esc(t('card.laneReroll'))}</span>${LANES.map((l) => {
+      const taken = l === otherLane;
+      const title = taken ? t('card.laneTaken', { lane: lane(l) }) : l === pick.lane ? t('card.laneSame', { lane: lane(l) }) : t('card.laneRerollTitle', { lane: lane(l) });
+      return `<button class="lr-btn ${l === pick.lane ? 'current' : ''}" data-which="${role}" data-lane="${l}" type="button" title="${esc(title)}" aria-label="${esc(title)}" ${!left || taken ? 'disabled' : ''}><svg><use href="#i-${l}"/></svg></button>`;
+    }).join('')}</div>`;
+    actions = `<div class="card-actions">${played}${reroll}</div>${lanePick}`;
   }
   const cls = ['champ-card'];
   if (S.ui.reveal && (S.ui.reveal === 'all' || S.ui.reveal === role)) cls.push('reveal');
@@ -298,6 +325,7 @@ function renderStage() {
     render();
   }));
   $$('.reroll-champ', stage).forEach((b) => b.addEventListener('click', () => rerollChampion(b.dataset.which)));
+  $$('.lr-btn', stage).forEach((b) => b.addEventListener('click', () => rerollChampion(b.dataset.which, b.dataset.lane)));
 }
 
 function renderSpin() {
@@ -585,9 +613,9 @@ function spinReel(reel, pick, duration) {
   });
 }
 
-async function rerollChampion(which) {
+async function rerollChampion(which, laneCode) {
   try {
-    await call('rerollChampion', { which });
+    await call('rerollChampion', laneCode ? { which, lane: laneCode } : { which });
     play('reroll');
     S.ui.reveal = which;
     if (S.ui.played === which) S.ui.played = null;
@@ -742,6 +770,13 @@ function syncSettings() {
   $('#set-autofill').checked = s.autofillEnabled;
   $('#set-autofill-lane').value = s.autofillLane;
   $$('#set-autofill-lane option').forEach((o) => { o.disabled = o.value === s.mainLane; });
+  $('#set-live').checked = s.liveTracking;
+  $('#set-ranksync').checked = s.liveRankSync;
+  $('#set-rankqueue').value = s.rankQueue || 'SOLO';
+  $('#set-rankqueue').closest('.set-row').classList.toggle('disabled', !s.liveRankSync);
+  const live = S.state.live || {};
+  $('#set-live-status').textContent = !(s.liveTracking || s.liveRankSync) ? t('set.liveDisabled')
+    : live.connected ? t('set.liveOn', { phase: livePhaseText() }) : t('set.liveOff');
   $('#set-rng').checked = s.smartRng;
   $('#set-rng-strength').value = s.rngStrength;
   $('#set-rng-strength').closest('.set-row').classList.toggle('disabled', !s.smartRng);
@@ -774,6 +809,9 @@ $('#set-autofill').addEventListener('change', (e) => patch({ autofillEnabled: e.
 $('#set-autofill-lane').addEventListener('change', (e) => patch({ autofillLane: e.target.value }));
 $('#set-anim').addEventListener('change', (e) => patch({ animations: e.target.checked }));
 $('#set-rng').addEventListener('change', (e) => patch({ smartRng: e.target.checked }));
+$('#set-live').addEventListener('change', (e) => patch({ liveTracking: e.target.checked }));
+$('#set-ranksync').addEventListener('change', (e) => patch({ liveRankSync: e.target.checked }));
+$('#set-rankqueue').addEventListener('change', (e) => patch({ rankQueue: e.target.value }));
 $('#set-rng-strength').addEventListener('change', (e) => patch({ rngStrength: e.target.value }));
 $('#set-sound').addEventListener('change', (e) => { patch({ sound: e.target.checked }).then(() => play('click')); });
 $('#set-volume').addEventListener('change', (e) => { patch({ volume: Number(e.target.value) / 100 }).then(() => play('reroll')); });
@@ -862,6 +900,25 @@ function updateBoot() {
 $('#boot-retry').addEventListener('click', () => { bootStatus('loading', t('boot.contacting')); call('retryData').catch(fail); });
 $('#boot-continue').addEventListener('click', () => { S.ui.continueWithoutData = true; finishBoot(); render(); });
 bridge.on('state', (d) => onStateEvent(d.state));
+
+// ------------------------------------------------------------------ live tracking (League client)
+bridge.on('liveResult', (d) => {
+  if (d.status === 'registered' && d.outcome) {
+    closeModal(false); // a manual confirmation for the same match is no longer needed
+    S.ui.stageKey = '';
+    const o = d.outcome;
+    toast(t('live.registered', { result: t(o.result === 'win' ? 'card.victory' : 'card.defeat'), name: o.championName }), o.result === 'win' ? 'success' : 'error', 6000);
+    showOutcome(o);
+  } else if (d.status === 'champion_mismatch') {
+    toast(t('live.mismatch', { name: d.championName }), 'error', 9000);
+  } else if (d.status === 'remake') {
+    toast(t('live.remake'), 'info', 5000);
+  }
+});
+bridge.on('rankSynced', (d) => {
+  const rank = APEX.has(d.tier) ? tier(d.tier) : `${tier(d.tier)} ${d.division}`;
+  toast(t('live.rankSynced', { rank, lp: d.lp }), 'success', 4500);
+});
 
 async function boot() {
   applyLanguage('en');

@@ -5,6 +5,7 @@
 #include "../../src/LoLChampionRoulette/Core/CommandRouter.h"
 #include "../../src/LoLChampionRoulette/Core/DataDragon.h"
 #include "../../src/LoLChampionRoulette/Core/GameEngine.h"
+#include "../../src/LoLChampionRoulette/Core/LiveTracking.h"
 #include "../../src/LoLChampionRoulette/Core/SaveStore.h"
 
 #include <algorithm>
@@ -541,6 +542,142 @@ static void TestRerollsBlacklistToggleLanguage() {
     }
 }
 
+static void TestLaneReroll() {
+    {
+        World w;
+        w.engine.Spin("TOP");
+        const Match& m = w.engine.RerollChampion("main", "SUPPORT");
+        CHECK(m.main.lane == Lane::Support && MaskHas(w.champs.Find(m.main.championId)->lanes, Lane::Support));
+        CHECK(m.main.items.size() == 6 && w.items.Find(m.main.items[1])->category == ItemCategory::Support);
+        CHECK(m.rerolls == 1 && m.main.chance > 0);
+        CHECK(ErrorCode([&] { w.engine.RerollChampion("main", "BOT"); }) == "INVALID_ARGUMENT");
+        w.engine.RerollChampion("main", "JUNGLE");
+        w.engine.RerollChampion("main", "");          // same lane
+        CHECK(w.state.PendingMatch()->main.lane == Lane::Jungle);
+        CHECK(ErrorCode([&] { w.engine.RerollChampion("main", "ADC"); }) == "NO_REROLLS"); // shares the 3-reroll budget
+        w.engine.ReportResult("win", "");
+        CHECK(w.state.history.back().main.lane == Lane::Jungle); // history records the lane actually played
+    }
+    {
+        World w;
+        w.engine.UpdateSettings(Json{{"autofillEnabled", true}, {"mainLane", "MID"}, {"autofillLane", "SUPPORT"}});
+        w.engine.Spin("RANDOM");
+        CHECK(ErrorCode([&] { w.engine.RerollChampion("autofill", "MID"); }) == "LANE_TAKEN");
+        CHECK(ErrorCode([&] { w.engine.RerollChampion("main", "SUPPORT"); }) == "LANE_TAKEN");
+        CHECK(w.state.PendingMatch()->rerolls == 0); // a refused lane change costs nothing
+        const std::string mainId = w.state.PendingMatch()->main.championId;
+        const Match& m = w.engine.RerollChampion("autofill", "ADC");
+        CHECK(m.off->lane == Lane::Adc && m.main.championId == mainId && m.main.lane == Lane::Mid);
+        CommandRouter router(w.engine, [](std::string&) { return true; });
+        Json r = router.HandleRaw(R"({"id":1,"cmd":"rerollChampion","args":{"which":"main","lane":"TOP"}})");
+        CHECK(r["ok"] == true && r["data"]["state"]["lastMatch"]["main"]["lane"] == "TOP");
+        CHECK(router.HandleRaw(R"({"id":2,"cmd":"rerollChampion","args":{"which":"main","lane":"ADC"}})")["error"]["code"] == "LANE_TAKEN");
+    }
+}
+
+static Json Eog(int64_t gameId, const std::string& key, bool win, int64_t length = 1800, bool early = false, const char* gameType = "MATCHED_GAME") {
+    return Json{{"gameId", gameId}, {"gameLength", length}, {"gameMode", "CLASSIC"}, {"gameType", gameType}, {"queueType", "RANKED_SOLO_5x5"},
+                {"gameEndedInEarlySurrender", early},
+                {"localPlayer", {{"championId", std::stoll(key)}, {"championName", "x"}, {"stats", {{win ? "WIN" : "LOSE", 1}}}}},
+                {"teams", Json::array({{{"isPlayerTeam", true}, {"isWinningTeam", win}}, {{"isPlayerTeam", false}, {"isWinningTeam", !win}}})}};
+}
+
+static void TestLiveTracking() {
+    // parsers
+    {
+        auto g = ParseEndOfGame(Eog(42, "103", true));
+        CHECK(g && g->gameId == 42 && g->championKey == "103" && g->win && !g->remake && g->countable);
+        Json noTeams = Eog(43, "7", false); noTeams.erase("teams");
+        auto g2 = ParseEndOfGame(noTeams);
+        CHECK(g2 && !g2->win); // falls back to the LOSE stat
+        CHECK(ParseEndOfGame(Eog(44, "7", true, 180))->remake);
+        CHECK(ParseEndOfGame(Eog(45, "7", true, 900, true))->remake);
+        CHECK(!ParseEndOfGame(Eog(46, "7", true, 1800, false, "CUSTOM_GAME"))->countable);
+        CHECK(!ParseEndOfGame(Json::object()) && !ParseEndOfGame(Json{{"localPlayer", {{"championId", 0}}}}));
+
+        Json hist = {{"games", {{"games", Json::array({
+            {{"gameId", 1}, {"gameCreation", 1000}, {"gameDuration", 1500}, {"queueId", 420}, {"gameType", "MATCHED_GAME"}, {"gameMode", "CLASSIC"},
+             {"participants", Json::array({{{"championId", 22}, {"stats", {{"win", false}}}}})}},
+            {{"gameId", 2}, {"gameCreation", 5000000}, {"gameDuration", 1600}, {"queueId", 420}, {"gameType", "MATCHED_GAME"}, {"gameMode", "CLASSIC"},
+             {"participants", Json::array({{{"championId", 103}, {"stats", {{"win", true}}}}})}}})}}}};
+        auto h = ParseLatestMatch(hist);
+        CHECK(h && h->gameId == 2 && h->championKey == "103" && h->win && h->endedAtMs == 5000000 + 1600 * 1000);
+
+        Json ranked = {{"queues", Json::array({{{"queueType", "RANKED_SOLO_5x5"}, {"tier", "GOLD"}, {"division", "II"}, {"leaguePoints", 54}},
+                                               {{"queueType", "RANKED_FLEX_SR"}, {"tier", "MASTER"}, {"division", "NA"}, {"leaguePoints", 230}}})}};
+        auto solo = ParseRankedStats(ranked, "SOLO");
+        CHECK(solo && solo->tier == "GOLD" && solo->division == "II" && solo->lp == 54);
+        auto flex = ParseRankedStats(ranked, "FLEX");
+        CHECK(flex && flex->tier == "MASTER" && flex->division.empty() && flex->lp == 230);
+        CHECK(!ParseRankedStats(Json{{"queues", Json::array({{{"queueType", "RANKED_SOLO_5x5"}, {"tier", "NONE"}, {"division", "NA"}}})}}, "SOLO"));
+        CHECK(IsoUtcToUnixMs("1970-01-01T00:00:10Z") == 10000 && IsoUtcToUnixMs("2026-11-27T00:00:00Z") == 1795737600000LL);
+    }
+    // auto-registration
+    {
+        World w;
+        const Match& m = w.engine.Spin("MID");
+        const std::string key = w.champs.Find(m.main.championId)->key;
+        const std::string otherKey = w.champs.Find(m.main.championId == "Ahri" ? "Zed" : "Ahri")->key;
+        CHECK(w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(100, otherKey, true))).status == "champion_mismatch");
+        CHECK(w.state.PendingMatch() != nullptr); // nothing registered for a different champion
+        CHECK(w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(101, key, false, 150))).status == "remake");
+        CHECK(w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(102, key, false, 1800, false, "CUSTOM_GAME"))).status == "ignored_queue");
+        auto o = w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(103, key, false)));
+        CHECK(o.status == "registered" && o.result.result == "loss" && o.result.blacklisted);
+        CHECK(w.state.history.back().result == "loss" && w.state.progress.winStreak == 0);
+        CHECK(w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(103, key, false))).status == "duplicate");
+        CHECK(w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(104, key, true))).status == "no_match");
+
+        // autofill: the champion decides which card was played
+        w.engine.UpdateSettings(Json{{"autofillEnabled", true}, {"mainLane", "TOP"}, {"autofillLane", "SUPPORT"}});
+        const Match& af = w.engine.Spin("RANDOM");
+        const std::string offKey = w.champs.Find(af.off->championId)->key;
+        auto o2 = w.engine.ApplyFinishedGame(*ParseEndOfGame(Eog(105, offKey, true)));
+        CHECK(o2.status == "registered" && o2.result.result == "win" && w.state.history.back().played == "autofill");
+        CHECK(w.state.progress.winStreak == 1);
+
+        // games that ended before the champion was rolled are never applied
+        w.engine.Spin("TOP");
+        FinishedGame old;
+        old.gameId = 106; old.championKey = w.champs.Find(w.state.PendingMatch()->main.championId)->key; old.win = true;
+        old.endedAtMs = IsoUtcToUnixMs(w.state.PendingMatch()->createdAt) - 60000;
+        CHECK(w.engine.ApplyFinishedGame(old).status == "too_old");
+        w.engine.UpdateSettings(Json{{"liveTracking", false}});
+        old.gameId = 107; old.endedAtMs = 0;
+        CHECK(w.engine.ApplyFinishedGame(old).status == "disabled" && w.state.PendingMatch());
+        CHECK(AppStateFromJson(ToJson(w.state)).trackedGameIds.size() == w.state.trackedGameIds.size());
+    }
+    // rank sync + router events
+    {
+        World w;
+        CommandRouter router(w.engine, [](std::string&) { return true; });
+        auto c = std::make_shared<ChampionDatabase>(w.champs);
+        auto i = std::make_shared<ItemDatabase>(w.items);
+        router.SetData(c, i);
+        Json ranked = {{"queues", Json::array({{{"queueType", "RANKED_SOLO_5x5"}, {"tier", "PLATINUM"}, {"division", "III"}, {"leaguePoints", 12}}})}};
+        Json ev = router.HandleLiveEvent("ranked", ranked);
+        CHECK(ev.size() == 2 && ev[0]["name"] == "rankSynced" && w.state.rank.tier == "PLATINUM" && w.state.rank.lp == 12);
+        CHECK(router.HandleLiveEvent("ranked", ranked).empty()); // unchanged => no event
+        w.engine.UpdateSettings(Json{{"rankQueue", "FLEX"}});
+        CHECK(router.HandleLiveEvent("ranked", ranked).empty() && w.state.rank.tier == "PLATINUM"); // unranked in flex: keep
+        w.engine.UpdateSettings(Json{{"liveRankSync", false}, {"rankQueue", "SOLO"}});
+        ranked["queues"][0]["leaguePoints"] = 40;
+        CHECK(router.HandleLiveEvent("ranked", ranked).empty() && w.state.rank.lp == 12);
+        CHECK(ErrorCode([&] { w.engine.UpdateSettings(Json{{"rankQueue", "ARAM"}}); }) == "INVALID_ARGUMENT");
+
+        CHECK(router.HandleLiveEvent("status", Json{{"connected", true}, {"phase", "ChampSelect"}}).size() == 1);
+        CHECK(router.HandleLiveEvent("status", Json{{"connected", true}, {"phase", "ChampSelect"}}).empty());
+        CHECK(router.StatePayload()["live"]["phase"] == "ChampSelect");
+
+        const Match& m = w.engine.Spin("ADC");
+        Json ev2 = router.HandleLiveEvent("eog", Eog(200, w.champs.Find(m.main.championId)->key, true));
+        CHECK(ev2.size() == 2 && ev2[0]["name"] == "liveResult" && ev2[0]["data"]["status"] == "registered");
+        CHECK(ev2[0]["data"]["outcome"]["result"] == "win" && ev2[1]["data"]["state"]["pendingMatchId"].is_null());
+        CHECK(router.HandleLiveEvent("eog", Eog(200, "1", true)).empty()); // same game again
+        CHECK(router.HandleLiveEvent("eog", Json{{"junk", 1}}).empty());
+    }
+}
+
 int main(int argc, char** argv) {
     g_fixtures = argc > 1 ? fs::path(argv[1]) : fs::path("tests/fixtures");
     if (!fs::exists(g_fixtures / "champion.json")) g_fixtures = fs::path("../fixtures"); // VS working dir = project dir
@@ -553,6 +690,7 @@ int main(int argc, char** argv) {
         {"rank & settings", TestRankAndSettings}, {"persistence", TestPersistence},
         {"data dragon cache", TestDataDragon}, {"command router", TestRouter},
         {"smart rng", TestSmartRng},           {"rerolls/blacklist toggle/language", TestRerollsBlacklistToggleLanguage},
+        {"lane reroll", TestLaneReroll},       {"live tracking", TestLiveTracking},
     };
     for (auto& [name, fn] : tests) {
         const int before = g_failures;

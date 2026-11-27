@@ -90,6 +90,7 @@
     <ClCompile Include="..\..\src\LoLChampionRoulette\Core\GameData.cpp" />
     <ClCompile Include="..\..\src\LoLChampionRoulette\Core\GameEngine.cpp" />
     <ClCompile Include="..\..\src\LoLChampionRoulette\Core\Lanes.cpp" />
+    <ClCompile Include="..\..\src\LoLChampionRoulette\Core\LiveTracking.cpp" />
     <ClCompile Include="..\..\src\LoLChampionRoulette\Core\SaveStore.cpp" />
   </ItemGroup>
   <ItemGroup>

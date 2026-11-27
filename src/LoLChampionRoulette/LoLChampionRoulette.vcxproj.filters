@@ -18,9 +18,11 @@
     <ClCompile Include="Core\GameData.cpp"><Filter>Core</Filter></ClCompile>
     <ClCompile Include="Core\GameEngine.cpp"><Filter>Core</Filter></ClCompile>
     <ClCompile Include="Core\Lanes.cpp"><Filter>Core</Filter></ClCompile>
+    <ClCompile Include="Core\LiveTracking.cpp"><Filter>Core</Filter></ClCompile>
     <ClCompile Include="Core\SaveStore.cpp"><Filter>Core</Filter></ClCompile>
     <ClCompile Include="Platform\AppWindow.cpp"><Filter>Platform</Filter></ClCompile>
     <ClCompile Include="Platform\ImageCache.cpp"><Filter>Platform</Filter></ClCompile>
+    <ClCompile Include="Platform\LiveService.cpp"><Filter>Platform</Filter></ClCompile>
     <ClCompile Include="Platform\WinHttpClient.cpp"><Filter>Platform</Filter></ClCompile>
     <ClCompile Include="Platform\WinUtil.cpp"><Filter>Platform</Filter></ClCompile>
     <ClCompile Include="Platform\main.cpp"><Filter>Platform</Filter></ClCompile>
@@ -32,10 +34,12 @@
     <ClInclude Include="Core\GameEngine.h"><Filter>Core</Filter></ClInclude>
     <ClInclude Include="Core\Json.h"><Filter>Core</Filter></ClInclude>
     <ClInclude Include="Core\Lanes.h"><Filter>Core</Filter></ClInclude>
+    <ClInclude Include="Core\LiveTracking.h"><Filter>Core</Filter></ClInclude>
     <ClInclude Include="Core\SaveStore.h"><Filter>Core</Filter></ClInclude>
     <ClInclude Include="Platform\AppWindow.h"><Filter>Platform</Filter></ClInclude>
     <ClInclude Include="Platform\Com.h"><Filter>Platform</Filter></ClInclude>
     <ClInclude Include="Platform\ImageCache.h"><Filter>Platform</Filter></ClInclude>
+    <ClInclude Include="Platform\LiveService.h"><Filter>Platform</Filter></ClInclude>
     <ClInclude Include="Platform\WebView2Include.h"><Filter>Platform</Filter></ClInclude>
     <ClInclude Include="Platform\WebView2MinGW.h"><Filter>Platform</Filter></ClInclude>
     <ClInclude Include="Platform\WinHttpClient.h"><Filter>Platform</Filter></ClInclude>

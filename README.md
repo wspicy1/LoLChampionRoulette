@@ -1,66 +1,188 @@
+<div align="center">
+
+<img src="web/img/logo.png" width="96" alt="LoL Champion Roulette logo">
+
 # LoL Champion Roulette
 
-A native Windows desktop app that picks a random League of Legends champion for you, and punishes you for losing with it.
+**Spin for a random League of Legends champion. Win to keep going, lose and they're blacklisted until you earn them back.**
 
-It's written in **C++** with a **Win32 + Microsoft WebView2** host. The interface is plain **HTML5 / CSS3 / JavaScript**. All game rules, validation and saving happen in C++. The page only displays state and sends requests. There's no Electron, no Python and no web server.
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
+![Language](https://img.shields.io/badge/C%2B%2B-17-00599C)
+![UI](https://img.shields.io/badge/UI-WebView2%20%2B%20HTML%2FCSS%2FJS-c89b3c)
+![Languages](https://img.shields.io/badge/languages-EN%20%7C%20TR%20%7C%20DE-0ac8b9)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-![Autofill Protection](docs/screenshot-autofill.png)
+</div>
 
-<sub>Screenshots are from the automated UI tests, where champion artwork is replaced by placeholders. The real app loads splash art and icons from Riot Data Dragon.</sub>
+A native Windows desktop app built in **C++17** with a **Win32 + Microsoft WebView2** host and an **HTML / CSS / JavaScript** interface. All game rules, validation and saving happen in C++; the page only displays state and sends requests. There's no Electron, no Python and no web server.
+
+![Autofill Protection with two rolled champions](docs/screenshot-autofill.png)
+
+<sub>Screenshots come from the automated UI tests, where champion artwork is replaced by placeholders. The real app shows Riot's splash art and icons.</sub>
+
+---
+
+## Contents
+
+- [How it plays](#how-it-plays)
+- [Features](#features)
+- [Download & run](#download--run)
+- [Building from source](#building-from-source)
+- [Settings](#settings)
+- [Live game tracking](#live-game-tracking)
+- [Where your data is stored](#where-your-data-is-stored)
+- [Project layout](#project-layout)
+- [Architecture & security](#architecture--security)
+- [Troubleshooting](#troubleshooting)
+- [Legal](#legal)
+
+---
+
+## How it plays
+
+1. **Pick a lane** (Top, Jungle, Mid, ADC, Support) or leave it on **Random**, and press **RANDOM CHAMPION**.
+2. A roulette reel spins and reveals your champion, together with a random **6-item build**.
+3. Not happy? You get **3 rerolls per match**: reroll the same lane, or move the card to a different lane with the lane strip under the champion.
+4. Play your game. Report **I WON / I LOST**, or let **live tracking** detect the result from the League client automatically.
+5. **Lose** and that champion goes on the **blacklist**. They can't be rolled again.
+6. **Win 3 in a row** to earn a **Resurrection Token**, and spend it to bring a blacklisted champion back.
 
 ---
 
 ## Features
 
-| Area | What it does |
+### Rolling
+| Feature | Details |
 |---|---|
-| Random champion | Big **RANDOM CHAMPION** button with a roulette reel and a splash-art reveal. You can pick a specific lane (Top / Jungle / Mid / ADC / Support) or **Random Lane**. Only champions valid for that lane are rolled, and blacklisted champions never are. |
-| Champion database | Champion list comes live from Riot **Data Dragon** (always the current patch). Every champion up to patch 16.23 (173, including Locke, Zaahen and Yunara) has a curated lane table. Champions released later get lanes from their class tags automatically. |
-| Autofill Protection | Set your main lane and your autofilled lane. Each roll gives one champion per lane, shown on two cards. You can **reroll the autofill champion on its own**. Before reporting a result you choose which champion you actually played, and only that one can be blacklisted. |
-| Smart RNG | On by default (Settings → Randomness, Light / Normal / Strong, or switch off for pure random). The champion from your last match can't be rolled again right away. Recently rolled champions have a lower chance that recovers over the next matches (5 / 10 / 20 depending on strength). Champions you've never rolled, or haven't seen for a long time, get a boost. With Random Lane, the lane you just had is less likely. Every revealed card shows the chance it had (e.g. "1.7% roll"), and the **Odds** tab lists the current chance of every champion. All weighting happens in C++ (`GameEngine::ChampionWeight`). |
-| Languages | English, Türkçe and Deutsch (Settings → Language). The whole interface is translated, and champion names, titles and item names are downloaded from Data Dragon in the same language (`en_US`, `tr_TR`, `de_DE`), each with its own offline cache. Translations live in `web/js/i18n.js`. |
-| Champion rerolls | While a match is waiting for its result you can reroll the champion up to **3 times per match**. The 3 rerolls are shared between the main and autofill champions. A reroll keeps the lane, follows the blacklist and Smart RNG rules, and generates a new item build. The limit is `kMaxChampionRerolls` in `AppState.h`. |
-| Blacklist on/off | Settings → Gameplay → **Blacklist system**. When it's off, losses only reset your win streak, and champions already on the blacklist can be rolled again. Your list is kept and applies again when you switch it back on. |
-| Random items | On/off switch. Builds 6 unique items: tier-2 boots when the champion can buy them (never for Cassiopeia), a support-quest item for Support on Summoner's Rift, and legendary items for the rest. Items are filtered by game mode (Summoner's Rift / ARAM). You can reroll a single slot (it keeps its category) or the whole build. |
-| Match result | **I WON / I LOST** buttons with a confirmation dialog. You must report a result before you can roll again. |
-| Blacklist | Losing permanently blacklists the champion you played. Blacklisted champions are shown with a darkened red tint in their own tab. |
-| Resurrection Tokens | Every 3 consecutive wins earn exactly 1 token, with progress shown as `2/3`. A loss resets the streak but never takes tokens away. Pick a blacklisted champion, click **RESURRECT**, confirm, and one token is spent. Nothing is ever resurrected automatically. |
-| Rank & LP widget | Compact widget in the top bar. Iron through Challenger, divisions IV to I, and no division for Master, Grandmaster and Challenger. LP is checked (0–100, or up to 9999 for apex tiers). The widget's colour follows your rank. |
-| History | Every roll with artwork, champion, lane, result (green win / red loss / grey pending) and date. Click an entry for details, including its item build. |
-| Settings | Animations, sound effects plus volume, random items, game mode, preferred main lane, autofill configuration, and separate resets for history, blacklist, win streak or everything. Each reset asks for confirmation. |
-| Window | Opens at a sensible size for your screen's DPI. Resizable, with a responsive layout. **F11** or the button toggles fullscreen and **Esc** leaves it. Window position is remembered. Only one instance can run at a time. |
-| Offline | Champion and item data, plus every piece of artwork you've seen, are cached on disk. After the first start the app works without internet. |
+| **Random champion** | Big RANDOM CHAMPION button with a roulette reel and a splash-art reveal. Only champions valid for the chosen lane are rolled. |
+| **All current champions** | The champion list comes live from Riot **Data Dragon**, so it's always the current patch. A curated lane table covers all 173 champions up to patch 16.23 (including Locke, Zaahen and Yunara); champions released later get lanes from their class tags automatically. |
+| **Autofill Protection** | Set a main lane and an autofill lane. Each roll gives one champion per lane on two cards. You say which one you played, and only that one can be blacklisted. |
+| **Champion rerolls** | Up to **3 per match**, shared between the main and autofill cards. The **lane strip** under each card rolls a champion for a *specific* lane, which is handy when champ select gives you a different role. In autofill matches the two cards can never share a lane. |
+| **Smart RNG** | No back-to-back repeats. Recently rolled champions cool down and recover over the next 5, 10 or 20 matches (Light / Normal / Strong), and champions you haven't seen for a while get a boost. With Random Lane, the lane you just had is less likely. Each card shows the chance it had (e.g. "1.7% roll"), and the **Odds** tab lists every champion's current chance. Can be switched to pure random. |
+| **Random items** | 6 unique items: tier-2 boots when the champion can buy them (never for Cassiopeia), a support item for Support on Summoner's Rift, and legendary items for the rest. Filtered for Summoner's Rift or ARAM. Reroll one slot (it keeps its category) or the whole build. |
+
+### Matches & progression
+| Feature | Details |
+|---|---|
+| **Match result** | I WON / I LOST with a confirmation dialog. A result is required before the next roll. |
+| **Blacklist** | A loss blacklists the champion you played. Blacklisted champions get a darkened red look in their own tab. The whole system can be switched off; your list is kept and applies again when you switch it back on. |
+| **Resurrection Tokens** | Every 3 consecutive wins earn 1 token (progress shown as `2/3`). Losing resets the streak but never takes tokens away. Pick a blacklisted champion, click **RESURRECT**, and one token is spent. Nothing is ever resurrected automatically. |
+| **Rank & LP widget** | Iron to Challenger, divisions IV–I, no division for Master+. The widget's colour follows your rank. Edit it by hand, or sync it from the League client. |
+| **History** | Every roll with artwork, lane, result (green win / red loss / grey pending), date and rerolls used. Click an entry for the full details and item build. |
+
+### App
+| Feature | Details |
+|---|---|
+| **Live game tracking** | Reads the League client running on your PC. Results are registered automatically when a game ends, and rank & LP are synced. [More below](#live-game-tracking). |
+| **3 languages** | English, Türkçe and Deutsch. Champion, title and item names are downloaded from Riot in the same language. |
+| **Offline** | Champion and item data plus all artwork you've seen are cached, so the app works without internet after the first start. |
+| **Window** | DPI-aware, resizable and responsive. **F11** for fullscreen, **Esc** to leave it, **Space** to spin. Window position is remembered and only one instance can run at a time. |
+| **Sound & animation** | Synthesised sound effects (no audio files), with volume control. Animations can be turned off. |
+
+![Odds tab showing Smart RNG chances](docs/screenshot-odds.png)
 
 ---
 
-## Building in Visual Studio
+## Download & run
+
+`prebuilt\LoLChampionRoulette-win64\` contains a ready-to-run build:
+
+```
+LoLChampionRoulette.exe
+WebView2Loader.dll
+web\
+```
+
+Keep the three together and start `LoLChampionRoulette.exe`.
+
+* Needs **Windows 10 or 11 (x64)** and the **Microsoft Edge WebView2 Runtime**, which is built into Windows 11 and up-to-date Windows 10. If it's missing, the app offers the download link.
+* The **first start needs internet** to download the champion list. After that it also works offline.
+* The exe isn't code-signed, so Windows SmartScreen may warn you the first time: **More info → Run anyway**.
+
+<sub>The prebuilt exe is cross-compiled from the same sources with MinGW-w64 (`tools/build-mingw.sh`), which is why it ships the WebView2 loader as a DLL. A Visual Studio build links it statically instead.</sub>
+
+---
+
+## Building from source
 
 ### Requirements
-* Windows 10 or Windows 11 (x64)
-* **Visual Studio 2022 or newer** with the **"Desktop development with C++"** workload, which includes a Windows 10/11 SDK
-* Internet access the first time, so NuGet can download `Microsoft.Web.WebView2`
-* The **Microsoft Edge WebView2 Runtime**. It's already part of Windows 11 and up-to-date Windows 10. Otherwise download it from https://go.microsoft.com/fwlink/p/?LinkId=2124703
+* Windows 10 or 11 (x64)
+* **Visual Studio 2022 or newer** with the **"Desktop development with C++"** workload
+* Internet access on the first build, so NuGet can download `Microsoft.Web.WebView2`
 
 ### Steps
 1. Open `LoLChampionRoulette.sln`.
 2. Choose **Release | x64** (or Debug | x64).
-3. **Build → Build Solution** (`Ctrl+Shift+B`). Visual Studio restores the WebView2 NuGet package into `packages\` automatically.
-   If you get *"This project needs the Microsoft.Web.WebView2 NuGet package"*, right-click the solution, choose **Restore NuGet Packages**, and build again.
-4. Press **F5** (or run `bin\Release\LoLChampionRoulette.exe`).
+3. **Build → Build Solution** (`Ctrl+Shift+B`). The WebView2 NuGet package is restored into `packages\` automatically.
+   If you see *"This project needs the Microsoft.Web.WebView2 NuGet package"*, right-click the solution → **Restore NuGet Packages** and build again.
+4. Press **F5**, or run `bin\Release\LoLChampionRoulette.exe`.
 
-The build copies the `web\` folder next to the executable. The WebView2 loader is linked statically, so the whole app is `LoLChampionRoulette.exe` plus its `web\` folder.
+The build copies `web\` next to the executable. The project uses `$(DefaultPlatformToolset)`, so it builds on VS 2022 (v143) and later versions without retargeting.
 
-The project uses `$(DefaultPlatformToolset)`, so it builds with v143 on VS 2022 and with the newer toolset on later Visual Studio versions, with no retargeting needed.
-
-### Running the unit tests
-The solution also contains **CoreTests**, a console project that tests the gameplay core: lane table, item rules, spin rules, streaks and tokens, autofill, persistence and corruption recovery, the offline cache, and command validation. Set it as the startup project and press **Ctrl+F5**. It prints `[PASS]`/`[FAIL]` per area and exits with a non-zero code if anything fails.
+### Tests
+* **CoreTests** (in the solution): a console app that tests the C++ core: lane table, item rules, spin rules, Smart RNG, rerolls and lane rerolls, streaks and tokens, autofill, blacklist toggle, languages, live-tracking parsing and auto-registration, saving and corruption recovery, offline cache and command validation. Set it as startup project and press **Ctrl+F5**. It prints `[PASS]` / `[FAIL]` per area.
+* **End-to-end UI tests** (optional, `tests/e2e/`): `HostSim.cpp` runs the real C++ core behind the real web UI in headless Chromium, driven by Playwright (`run-e2e.mjs`). It covers every user flow in all three languages, including simulated League client events.
 
 ---
 
-## Pre-built executable
+## Settings
 
-`prebuilt\LoLChampionRoulette-win64\` contains a ready-to-run build: `LoLChampionRoulette.exe`, `WebView2Loader.dll` and `web\`. Keep the three together and start the exe.
-This build was cross-compiled from the same sources with MinGW-w64 GCC (`tools/build-mingw.sh`), so it ships the WebView2 loader DLL instead of linking it statically. Because the exe is unsigned, Windows SmartScreen may ask for confirmation the first time (**More info → Run anyway**).
+| Section | Options |
+|---|---|
+| **Language** | English, Türkçe, Deutsch |
+| **Gameplay** | Game mode (Summoner's Rift / ARAM) · Random items · Blacklist system on/off |
+| **Live game tracking** | Register results automatically · Sync rank & LP · Ranked queue (Solo/Duo or Flex) · connection status |
+| **Lanes & Autofill Protection** | Preferred main lane · Autofill Protection on/off · Autofilled lane |
+| **Randomness** | Smart RNG on/off · Strength (Light / Normal / Strong) |
+| **Experience** | Animations · Sound effects · Volume |
+| **Data** | Refresh champion data · Open save folder |
+| **Reset** | Champion history · Blacklist · Win streak · All application data (each asks for confirmation) |
+
+---
+
+## Live game tracking
+
+When the **League of Legends client** is running on the same PC, the app reads it through the client's local API, the same read-only connection overlay apps like Porofessor or Blitz use. No Riot login or API key is needed, and nothing is sent anywhere.
+
+| Situation | What happens |
+|---|---|
+| A game ends and you played your rolled champion | The **win or loss is registered automatically**, with the Victory/Defeat screen. In autofill matches, the champion you played decides which card counts. |
+| You played a different champion | Nothing is registered. You get a notice and can still report the result by hand. |
+| Remake, custom game, practice tool | Ignored (remakes show a notice). |
+| The end-of-game screen was skipped, or the app was closed | The app also checks your latest game in match history. Games that ended before you rolled are never applied, and no game is ever counted twice. |
+| After every game | **Rank, division and LP** are read from the client (Solo/Duo or Flex) and the widget updates. |
+
+The top bar shows the client status: *Client offline*, *In lobby*, *Champ select*, *In game* or *Game ended*. Both parts can be switched off in Settings.
+
+> **Note:** with rank sync on, changes you make to the rank widget by hand are replaced after the next game. If League runs as administrator, start the roulette app as administrator too, otherwise Windows hides the client from it.
+
+---
+
+## Where your data is stored
+
+`%LOCALAPPDATA%\LoLChampionRoulette\` (Settings → Save folder → **Open**)
+
+| File | Contents |
+|---|---|
+| `data\save.json` | blacklist, win streak, tokens, history, rank & LP, all settings, window position, processed League game ids |
+| `data\save.json.bak` | the previous save (automatic backup) |
+| `data\save.corrupt-*.json` | a damaged save that was set aside. It's never deleted, and the backup is loaded instead. |
+| `data\lane-overrides.json` | *optional*: your own lane pools (see below) |
+| `cache\ddragon\<locale>\` | champion & item data per language (`en_US`, `tr_TR`, `de_DE`) |
+| `cache\img\` | cached artwork |
+| `WebView2\` | WebView2 browser profile |
+| `app.log` | diagnostic log (kept under 1 MB) |
+
+**How data is protected:** every change is written to a temporary file first, the old save is copied to `.bak`, and the new file then atomically replaces the old one, so a crash or power loss can't leave a half-written save. On load every field is validated, and invalid values are repaired or dropped instead of crashing the app.
+
+### Custom lane pools
+Create `data\lane-overrides.json` to change which lanes a champion can be rolled for:
+
+```json
+{ "Teemo": ["TOP", "SUPPORT"], "Yasuo": ["MID"] }
+```
+
+Lane codes: `TOP`, `JUNGLE`, `MID`, `ADC`, `SUPPORT`. Keys are Data Dragon ids (e.g. `MonkeyKing` for Wukong). Applied on the next start or after **Settings → Refresh**.
 
 ---
 
@@ -69,29 +191,31 @@ This build was cross-compiled from the same sources with MinGW-w64 GCC (`tools/b
 ```
 LoLChampionRoulette.sln
 src/LoLChampionRoulette/
-  LoLChampionRoulette.vcxproj (+ .filters, packages.config)
-  Core/            portable C++17: all rules & data, no Windows dependencies
-    Lanes.*          lane enum + curated champion→lane table
-    GameData.*       Data Dragon champion.json / item.json parsing and item classification
-    AppState.*       persisted state + strict, self-repairing JSON (de)serialization
-    GameEngine.*     spin, autofill, items, results, streak/tokens, blacklist, resurrection, rank, settings
-    SaveStore.*      atomic save with backup and corrupt-file quarantine
-    DataDragon.*     versioned download + offline cache of game data
-    AssetPath.*      allow-list validation for artwork requests
-    CommandRouter.*  the JSON bridge: validates every request from the page
-  Platform/        Windows host
-    main.cpp         entry point, single-instance guard
-    AppWindow.*      Win32 window, WebView2 setup, bridge wiring, fullscreen, window placement
-    ImageCache.*     serves artwork from disk, downloads missing files on worker threads
-    WinHttpClient.*  HTTPS via WinHTTP (system proxy aware)
-    Com.h            small ComPtr + lambda→COM callback helper (no WRL dependency)
-  Resources/       icon, manifest (PerMonitorV2 DPI, Win10/11), version info
-web/               the UI: index.html, css/app.css, js/{app,bridge,sound}.js, fonts, img
-third_party/       nlohmann/json (MIT, single header)
-tests/CoreTests/   unit tests (Visual Studio project)
-tests/fixtures/    Data Dragon-shaped test data
-tests/e2e/         optional headless-browser tests: real UI + real C++ core (HostSim)
-tools/             build-mingw.sh (cross-compile script used for the pre-built exe)
+  Core/              portable C++17: all rules & data, no Windows dependencies
+    Lanes.*            lane enum + curated champion→lane table
+    GameData.*         Data Dragon champion/item parsing and item classification
+    AppState.*         persisted state + strict, self-repairing JSON (de)serialization
+    GameEngine.*       spins, Smart RNG, rerolls, autofill, items, results, tokens, blacklist, rank, settings
+    LiveTracking.*     parses League client data (end-of-game, match history, ranked stats)
+    CommandRouter.*    the JSON bridge: validates every request from the page
+    SaveStore.*        atomic save with backup and corrupt-file quarantine
+    DataDragon.*       versioned, per-language download + offline cache
+    AssetPath.*        allow-list validation for artwork requests
+  Platform/          Windows host
+    main.cpp           entry point, single-instance guard
+    AppWindow.*        Win32 window, WebView2 setup, bridge, fullscreen, window placement
+    LiveService.*      watches the local League client on a background thread (read-only)
+    ImageCache.*       serves artwork from disk, downloads missing files on worker threads
+    WinHttpClient.*    HTTPS via WinHTTP (system-proxy aware)
+    Com.h              small ComPtr + lambda→COM callback helper
+  Resources/         icon, manifest (PerMonitorV2 DPI, Win10/11), version info
+web/                 the UI: index.html, css/app.css, js/{app,bridge,i18n,sound}.js, fonts, img
+third_party/         nlohmann/json (MIT, single header)
+tests/CoreTests/     unit tests (Visual Studio project)
+tests/fixtures/      Data Dragon-shaped test data
+tests/e2e/           headless end-to-end tests (real UI + real C++ core)
+tools/               build-mingw.sh (cross-compile script used for the prebuilt exe)
+docs/                screenshots
 ```
 
 ---
@@ -100,47 +224,23 @@ tools/             build-mingw.sh (cross-compile script used for the pre-built e
 
 ```
  ┌──────────── WebView2 (https://app.lolroulette) ───────────┐
- │ index.html · app.css · app.js                             │
+ │ index.html · app.css · app.js · i18n.js                   │
  │   bridge.call('spin', {lane:'MID'})  ──postMessage(JSON)──┼──┐
- │   ◄── {type:'response', id, ok, data:{state}} ────────────┼─┐│
+ │   ◄── {type:'response'|'event', ...} ─────────────────────┼─┐│
  └───────────────────────────────────────────────────────────┘ ││
- ┌──────────── C++ (AppWindow) ──────────────────────────────┐ ││
+ ┌──────────── C++ (AppWindow, UI thread) ───────────────────┐ ││
  │ origin check → CommandRouter (validate) → GameEngine      │◄┘│
  │   → SaveStore (atomic JSON) → PostWebMessageAsJson ───────┼──┘
- │ DataDragonService (worker thread) · ImageCache (4 workers)│
+ │ worker threads: DataDragonService · ImageCache ·          │
+ │                 LiveService (League client, read-only)    │
  └───────────────────────────────────────────────────────────┘
 ```
 
-* **One narrow bridge.** The page talks to C++ only through `chrome.webview.postMessage` with `{id, cmd, args}` JSON. Host objects are disabled. Messages are accepted only from the app's own origin, are limited to 64 KB, and every argument is type- and range-checked. Unknown commands and settings are rejected.
-* **Rules live in C++.** The page can't pick a champion, skip a result, resurrect without a token or spend a token twice. `GameEngine` enforces every rule, and the page just shows the state it gets back.
-* **Locked-down WebView.** The UI is served from disk through a virtual host (`https://app.lolroulette/`). Navigation anywhere else is cancelled and popups are blocked. A strict Content-Security-Policy is applied, with no inline scripts. Dev tools, the context menu and browser shortcuts are off in Release builds (set `LOLROULETTE_DEVTOOLS=1` to enable dev tools).
-* **Artwork proxy.** Images are requested from `https://img.lolroulette/<path>`. C++ only accepts known Data Dragon path shapes (champion icons, splash and loading art, item icons). It serves them from the cache or downloads them in the background, and answers 404 when offline. The UI then shows a styled placeholder.
-
----
-
-## Where data is stored
-
-`%LOCALAPPDATA%\LoLChampionRoulette\` (Settings → Save folder → **Open**)
-
-| File | Contents |
-|---|---|
-| `data\save.json` | blacklist, win streak, tokens, history, rank & LP, main/autofill lanes, all settings, window placement |
-| `data\save.json.bak` | the previous save (automatic backup) |
-| `data\save.corrupt-*.json` | a damaged save that was set aside. It's never deleted, and the backup is loaded instead. |
-| `data\lane-overrides.json` | *optional*: your own lane pools, see below |
-| `cache\ddragon\` | cached `champion.json`, `item.json` and `meta.json` (patch version) |
-| `cache\img\` | cached artwork |
-| `WebView2\` | WebView2 browser profile |
-| `app.log` | diagnostic log (kept under 1 MB) |
-
-**How data is protected:** every change is written to a temporary file first, the old save is copied to `.bak`, and then the new file atomically replaces the old one. A crash or power loss can't leave a half-written save. On load, every field is validated. Invalid values are repaired or dropped (for example negative tokens or an unknown rank) instead of crashing.
-
-### Custom lane pools
-Create `data\lane-overrides.json` to change which lanes a champion can be rolled for:
-```json
-{ "Teemo": ["TOP", "SUPPORT"], "Yasuo": ["MID"] }
-```
-Lane codes: `TOP`, `JUNGLE`, `MID`, `ADC`, `SUPPORT`. Champion keys are Data Dragon ids (e.g. `MonkeyKing` for Wukong). The file is applied on the next start or after **Settings → Refresh**.
+* **One narrow bridge.** The page talks to C++ only through `chrome.webview.postMessage` with `{id, cmd, args}` JSON. Host objects are disabled. Messages are accepted only from the app's own origin and limited to 64 KB, and every argument is type- and range-checked.
+* **Rules live in C++.** The page can't pick a champion, skip a result, exceed the reroll limit or spend a token twice. `GameEngine` enforces every rule, and the page just shows the state it gets back.
+* **Locked-down WebView.** The UI is served from disk through a virtual host. Navigation elsewhere is cancelled, popups are blocked and a strict Content-Security-Policy applies. Dev tools are off in Release builds (`LOLROULETTE_DEVTOOLS=1` enables them).
+* **Artwork proxy.** Images go through `https://img.lolroulette/<path>`. C++ only accepts known Data Dragon path shapes, serves them from the cache or downloads them in the background, and answers 404 when offline, in which case the UI shows a styled placeholder.
+* **League client access is read-only.** `LiveService` only performs `GET` requests to `127.0.0.1`, using the credentials from the client's own lockfile, and never changes anything in the client.
 
 ---
 
@@ -149,16 +249,19 @@ Lane codes: `TOP`, `JUNGLE`, `MID`, `ADC`, `SUPPORT`. Champion keys are Data Dra
 | Problem | Fix |
 |---|---|
 | "WebView2 Runtime required" at startup | Install the Evergreen WebView2 Runtime from the link in that dialog. |
-| "No internet connection and no cached champion data yet" | The very first start needs internet to download the champion list. Afterwards the app works offline. |
-| Artwork shows letters instead of pictures | That artwork hasn't been downloaded yet and you're offline. It will load once you're connected. |
-| "The user interface could not be loaded" | The `web\` folder must sit next to `LoLChampionRoulette.exe`. |
-| Something odd happened | Check `%LOCALAPPDATA%\LoLChampionRoulette\app.log`. |
+| "No internet connection and no cached champion data yet" | The first start needs internet to download the champion list. Afterwards the app works offline. |
+| Artwork shows letters instead of pictures | That artwork hasn't been downloaded yet and you're offline. It loads once you're connected. |
+| "The user interface could not be loaded" | The `web\` folder must be next to `LoLChampionRoulette.exe`. |
+| Live status stays on *Client offline* | Start the League client. If it runs as administrator, start the roulette app as administrator too. |
+| A game wasn't registered automatically | Check that you played one of your rolled champions and that "Register results automatically" is on. You can always report the result by hand. |
+| Something else | Check `%LOCALAPPDATA%\LoLChampionRoulette\app.log`. |
 
 ---
 
 ## Legal
 
-Champion and item data and artwork are loaded from Riot Games' Data Dragon at runtime. No Riot artwork is shipped with this project.
+Champion and item data and artwork are loaded from Riot Games' Data Dragon at runtime. No Riot artwork is included in this repository.
+
 LoL Champion Roulette isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
-Fonts: Cinzel and Barlow (SIL Open Font License, see `web/fonts/OFL-*.txt`). JSON library: nlohmann/json (MIT, `third_party/nlohmann/LICENSE.MIT`).
+Code: [MIT License](LICENSE). Fonts: Cinzel and Barlow ([SIL Open Font License](web/fonts/OFL-Cinzel.txt)). JSON library: [nlohmann/json](https://github.com/nlohmann/json) (MIT, `third_party/nlohmann/LICENSE.MIT`).

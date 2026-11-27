@@ -37,6 +37,7 @@ public:
     bool Empty() const { return champions_.empty(); }
     size_t Size() const { return champions_.size(); }
     const Champion* Find(const std::string& id) const;
+    const Champion* FindByKey(const std::string& key) const; // numeric key, e.g. "103"
     const std::vector<Champion>& All() const { return champions_; }
 
 private:

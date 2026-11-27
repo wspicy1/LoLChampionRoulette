@@ -271,7 +271,7 @@ const Match& GameEngine::Spin(const std::string& laneCode) {
 
 const Match& GameEngine::RerollAutofill() { return RerollChampion("autofill"); }
 
-const Match& GameEngine::RerollChampion(const std::string& which) {
+const Match& GameEngine::RerollChampion(const std::string& which, const std::string& laneCode) {
     RequireData();
     Match& m = RequirePending();
     if (which == "autofill" && (!m.autofill || !m.off))
@@ -279,12 +279,20 @@ const Match& GameEngine::RerollChampion(const std::string& which) {
     Pick& p = PickFor(m, which);
     if (m.rerolls >= kMaxChampionRerolls)
         throw GameError("NO_REROLLS", "You have used all " + std::to_string(kMaxChampionRerolls) + " champion rerolls for this match.");
+    Lane lane = p.lane;
+    if (!laneCode.empty()) {
+        auto l = LaneFromCode(laneCode);
+        if (!l) throw GameError("INVALID_ARGUMENT", "Unknown lane '" + laneCode + "'.");
+        const Pick* other = which == "autofill" ? &m.main : (m.off ? &*m.off : nullptr);
+        if (other && other->lane == *l)
+            throw GameError("LANE_TAKEN", "Your other champion already plays " + LaneToDisplay(*l) + ".");
+        lane = *l;
+    }
     std::set<std::string> exclude = {m.main.championId};
     if (m.off) exclude.insert(m.off->championId);
     double chance = 0;
-    const Champion* c = PickChampion(p.lane, exclude, &chance);
-    if (!c) throw GameError("POOL_EMPTY", "No other " + LaneToDisplay(p.lane) + " champion is available.");
-    const Lane lane = p.lane;
+    const Champion* c = PickChampion(lane, exclude, &chance);
+    if (!c) throw GameError("POOL_EMPTY", "No other " + LaneToDisplay(lane) + " champion is available.");
     p = MakePick(*c, lane);
     p.chance = chance;
     m.rerolls++;
@@ -433,6 +441,14 @@ void GameEngine::UpdateSettings(const Json& patch) {
             const std::string v = it->is_string() ? it->get<std::string>() : "";
             if (!IsSupportedLanguage(v)) throw GameError("INVALID_ARGUMENT", "Language must be en, tr or de.");
             next.language = v;
+        } else if (k == "liveTracking") {
+            next.liveTracking = needBool(k);
+        } else if (k == "liveRankSync") {
+            next.liveRankSync = needBool(k);
+        } else if (k == "rankQueue") {
+            const std::string v = it->is_string() ? it->get<std::string>() : "";
+            if (v != "SOLO" && v != "FLEX") throw GameError("INVALID_ARGUMENT", "Rank queue must be SOLO or FLEX.");
+            next.rankQueue = v;
         } else if (k == "laneChoice") {
             if (!it->is_string()) throw GameError("INVALID_ARGUMENT", "laneChoice must be a string.");
             const std::string v = it->get<std::string>();
@@ -460,6 +476,38 @@ void GameEngine::UpdateSettings(const Json& patch) {
             if (m->off) refresh(*m->off);
         }
     }
+}
+
+LiveOutcome GameEngine::ApplyFinishedGame(const FinishedGame& game) {
+    LiveOutcome out;
+    if (!state_.settings.liveTracking) { out.status = "disabled"; return out; }
+    auto& seen = state_.trackedGameIds;
+    if (std::find(seen.begin(), seen.end(), game.gameId) != seen.end()) { out.status = "duplicate"; return out; }
+    seen.push_back(game.gameId);
+    if (seen.size() > 100) seen.erase(seen.begin(), seen.begin() + static_cast<std::ptrdiff_t>(seen.size() - 100));
+
+    const Champion* c = champions_ ? champions_->FindByKey(game.championKey) : nullptr;
+    out.championName = c ? c->name : "#" + game.championKey;
+    if (!game.countable) { out.status = "ignored_queue"; return out; }
+    if (game.remake) { out.status = "remake"; return out; }
+    Match* m = state_.PendingMatch();
+    if (!m) { out.status = "no_match"; return out; }
+    if (game.endedAtMs > 0 && game.endedAtMs < IsoUtcToUnixMs(m->createdAt)) { out.status = "too_old"; return out; }
+    std::string played;
+    if (c && m->main.championId == c->id) played = "main";
+    else if (c && m->off && m->off->championId == c->id) played = "autofill";
+    if (played.empty()) { out.status = "champion_mismatch"; return out; }
+    out.result = ReportResult(game.win ? "win" : "loss", m->autofill ? played : "");
+    out.status = "registered";
+    return out;
+}
+
+bool GameEngine::ApplyRankSnapshot(const RankSnapshot& r) {
+    if (!state_.settings.liveRankSync) return false;
+    const RankInfo& cur = state_.rank;
+    if (cur.tier == r.tier && cur.division == r.division && cur.lp == r.lp) return false;
+    SetRank(r.tier, r.division, r.lp);
+    return true;
 }
 
 void GameEngine::Reset(const std::string& what) {

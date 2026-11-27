@@ -3,6 +3,7 @@
 
 #include "AppState.h"
 #include "GameData.h"
+#include "LiveTracking.h"
 
 #include <cstdint>
 #include <map>
@@ -32,6 +33,13 @@ struct ResultOutcome {
     bool blacklisted = false;
 };
 
+// What live tracking did with a finished League game.
+struct LiveOutcome {
+    std::string status;       // registered | champion_mismatch | remake | ignored_queue | no_match | too_old | duplicate | disabled
+    std::string championName; // champion the player actually played
+    ResultOutcome result;      // filled when status == registered
+};
+
 // Probability of one champion being rolled (Smart RNG aware).
 struct ChampionOdds {
     const Champion* champion = nullptr;
@@ -51,7 +59,10 @@ public:
     // laneCode: "RANDOM" or a lane code. Ignored when autofill protection is on.
     const Match& Spin(const std::string& laneCode);
     const Match& RerollAutofill();                                  // = RerollChampion("autofill")
-    const Match& RerollChampion(const std::string& which);           // "main" | "autofill"; max kMaxChampionRerolls per match
+    // Rolls a different champion for one card ("main" | "autofill"), max kMaxChampionRerolls per match.
+    // laneCode empty = keep the card's lane; otherwise the card moves to that lane (it may not take the
+    // lane of the other card in an autofill match).
+    const Match& RerollChampion(const std::string& which, const std::string& laneCode = "");
     const Match& RerollBuild(const std::string& which);           // "main" | "autofill"
     const Match& RerollItemSlot(const std::string& which, int slot);
     ResultOutcome ReportResult(const std::string& result, const std::string& played);
@@ -59,6 +70,13 @@ public:
     void SetRank(const std::string& tier, const std::string& division, int lp);
     void UpdateSettings(const Json& patch);
     void Reset(const std::string& what); // "history" | "blacklist" | "streak" | "all"
+
+    // ---- live tracking (League client) --------------------------------------------
+    // Registers the result of a finished game for the pending match when the player played one of its
+    // champions. Every game is processed at most once.
+    LiveOutcome ApplyFinishedGame(const FinishedGame& game);
+    // Copies the client's rank into the widget. Returns true when something changed.
+    bool ApplyRankSnapshot(const RankSnapshot& rank);
 
     // Champions that may currently be rolled for a lane (not blacklisted, not excluded).
     std::vector<const Champion*> AvailableFor(Lane lane, const std::set<std::string>& exclude = {}) const;
